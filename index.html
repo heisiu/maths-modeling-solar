@@ -1,0 +1,1840 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>太陽能板密鋪建模工作坊</title>
+  <link rel="icon" type="image/png" href="school-badge.png">
+  <script src="https://unpkg.com/react@18/umd/react.production.min.js" crossorigin></script>
+  <script src="https://unpkg.com/react-dom@18/umd/react-dom.production.min.js" crossorigin></script>
+  <script src="https://unpkg.com/@babel/standalone/babel.min.js"></script>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <style>
+    *, html, body {
+      -webkit-touch-callout: none !important;
+      -webkit-user-select: none !important;
+      user-select: none !important;
+      -webkit-tap-highlight-color: transparent !important;
+    }
+    input, textarea, select {
+      -webkit-user-select: text !important;
+      user-select: text !important;
+    }
+    body { background:#fff; margin:0; padding:0; overscroll-behavior:none; }
+
+    .home {
+      --purple: #6d1bb5;
+      position: relative; isolation: isolate; min-height: 100vh;
+      display: flex; align-items: center; justify-content: center;
+      padding: 32px 16px;
+      font-family: "Noto Sans CJK TC", "Noto Sans TC", "Microsoft JhengHei", "PingFang TC", sans-serif;
+      background:
+        radial-gradient(circle at 12% 18%, rgba(253, 224, 71, .25), transparent 28%),
+        radial-gradient(circle at 90% 85%, rgba(45, 212, 191, .28), transparent 32%),
+        linear-gradient(145deg, #34116f 0%, #5720a4 48%, #234c9c 100%);
+      overflow: hidden;
+    }
+    .home::before {
+      content: ""; position: absolute; inset: 0; z-index: -1; pointer-events: none;
+      background-image: linear-gradient(rgba(255,255,255,.065) 1px, transparent 1px),
+        linear-gradient(90deg, rgba(255,255,255,.065) 1px, transparent 1px);
+      background-size: 44px 44px;
+      mask-image: radial-gradient(ellipse at center, transparent 25%, #000 100%);
+    }
+    .home-card {
+      width: 100%; max-width: 850px; background: #fff;
+      border-radius: 30px; overflow: hidden;
+      box-shadow: 0 30px 80px rgba(20, 8, 55, .42);
+      border: 1px solid rgba(255,255,255,.8);
+    }
+    .home-hero {
+      position: relative; text-align: center; padding: 28px 24px 25px;
+      background: linear-gradient(180deg, #faf5ff 0%, #fff 100%);
+      border-top: 7px solid #facc15;
+      border-bottom: 1px solid #eee6f7;
+      overflow: hidden;
+    }
+    .home-badge {
+      display: block; width: 100px; height: auto; margin: 0 auto 6px;
+      filter: drop-shadow(0 5px 7px rgba(73, 20, 120, .16));
+    }
+    .home-school { color: #6d1bb5; font-size: 14px; font-weight: 800; letter-spacing: .32em; margin: 0 0 4px .32em; }
+    .home h1 { color: #26164d; font-size: 44px; line-height: 1.2; font-weight: 900; letter-spacing: .08em; margin: 0; }
+    .home-sub { display: flex; justify-content: center; align-items: center; gap: 12px; margin: 12px 0 0; color: #5b5070; font-size: 14px; font-weight: 700; }
+    .home-grade { background: #6d1bb5; color: white; padding: 3px 14px; border-radius: 999px; }
+    .home-art { position: absolute; top: 27%; pointer-events: none; opacity: .95; }
+    .home-sun { left: 42px; width: 100px; height: 100px; }
+    .home-panel { right: 32px; width: 125px; height: 110px; }
+    .home-body { padding: 26px 38px 24px; }
+    .home-label { display: flex; align-items: center; gap: 9px; font-size: 15px; color: #30264a; font-weight: 800; margin-bottom: 10px; }
+    .home-step { display: inline-flex; align-items: center; justify-content: center; width: 25px; height: 25px; border-radius: 8px; background: #f1e8fc; color: #6d1bb5; font-size: 13px; }
+    .home-fields { display: grid; grid-template-columns: 1.25fr 1fr; gap: 22px; margin-bottom: 22px; }
+    .home-classes { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; }
+    .home button { cursor: pointer; transition: background .15s, border-color .15s, box-shadow .15s, transform .15s; }
+    .home button:focus-visible, .home select:focus-visible { outline: 3px solid #2563eb; outline-offset: 3px; }
+    .home .home-option { border: 2px solid #e9e3f1; background: #faf8fd; color: #403454; border-radius: 14px; font-weight: 800; }
+    .home .home-option:hover { border-color: #b88ae4; background: #f4ecfd; }
+    .home .home-option.is-active { border-color: #7020b8; background: #7020b8; color: #fff; box-shadow: 0 5px 12px rgba(112,32,184,.22); }
+    .home .home-class { height: 50px; font-size: 21px; }
+    .home-number { width: 100%; height: 50px; padding: 0 16px; border: 2px solid #e9e3f1; border-radius: 14px; background: #faf8fd; color: #30264a; font-size: 17px; font-weight: 700; }
+    .home-number:disabled { color: #8a8199; background: #f5f3f8; cursor: not-allowed; }
+    .home-groups { display: grid; grid-template-columns: repeat(2, 1fr); gap: 10px; }
+    .home .home-group { min-height: 47px; padding: 10px 14px; font-size: 16px; }
+    .home .home-start { width: 100%; margin-top: 24px; min-height: 56px; border: 0; border-radius: 15px; background: linear-gradient(110deg, #047857, #059669); color: white; font-size: 21px; font-weight: 900; letter-spacing: .12em; box-shadow: 0 5px 0 #065f46, 0 10px 20px rgba(5,150,105,.16); }
+    .home .home-start:hover { background: linear-gradient(110deg, #036d4d, #047857); }
+    .home .home-start.not-ready { background: #d9f3e8; color: #16724f; box-shadow: none; }
+    .home .home-start:active { transform: translateY(2px); }
+    .home-secondary { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; margin-top: 20px; padding-top: 18px; border-top: 1px solid #eeeaf3; }
+    .home .home-secondary button { min-height: 44px; border-radius: 12px; font-size: 15px; font-weight: 800; border: 1px solid transparent; }
+    .home .home-guest { background: #fff7d6; border-color: #f5e4a0; color: #805500; }
+    .home .home-teacher { background: #f3f1f7; border-color: #e5e0ed; color: #443957; }
+    .home .home-secondary button:hover { filter: brightness(.96); }
+    .home-note { text-align: center; color: #786f89; font-size: 12px; margin-top: 10px; }
+    @media (max-width: 760px) {
+      .home-art { opacity: .18; top: 18px; }
+      .home-sun { left: 8px; width: 70px; } .home-panel { right: 0; width: 90px; }
+    }
+    @media (max-width: 560px) {
+      .home { padding: 14px 10px; }
+      .home-card { border-radius: 22px; }
+      .home-hero { padding: 20px 14px 18px; }
+      .home-badge { width: 82px; }
+      .home h1 { font-size: 30px; letter-spacing: .03em; }
+      .home-body { padding: 20px 16px 18px; }
+      .home-fields { grid-template-columns: 1fr; gap: 18px; margin-bottom: 18px; }
+      .home .home-group { font-size: 14px; padding: 10px 5px; }
+      .home .home-class { height: 46px; }
+    }
+    /* 已放置太陽能板：橫向與直向共用的外觀 */
+    .pv-panel {
+      position: relative;
+      overflow: hidden;
+      width: 100%; height: 100%;
+      box-sizing: border-box;
+      border: 0;
+      border-radius: 2px;
+      background: #061a3b;
+      color: #fff;
+      container-type: inline-size;
+      line-height: 1;
+    }
+    .pv-panel > svg { position: absolute; inset: 0; display: block; width: 100%; height: 100%; pointer-events: none; }
+    .pv-label {
+      position: absolute;
+      right: 3px; bottom: 3px;
+      padding: .5px 2px;
+      border-radius: 1.5px;
+      background: rgba(3, 14, 35, .50);
+      color: #ffffff;
+      text-shadow: 0 0 1.5px rgba(2, 10, 28, .95), 0 .5px 1px rgba(2, 10, 28, .95);
+      font-size: 9.5px;
+      font-weight: 600;
+      line-height: 1.05;
+      white-space: nowrap;
+      letter-spacing: -.1px;
+      pointer-events: none;
+    }
+    .pv-legend {
+      display: inline-block;
+      flex-shrink: 0;
+      box-sizing: border-box;
+      border: 1px solid #c3ccd6;
+      border-radius: 1px;
+      background-color: #08224b;
+      background-image:
+        linear-gradient(90deg, transparent 0 46%, rgba(150,177,209,.36) 46% 50%, transparent 50%),
+        linear-gradient(0deg, transparent 0 46%, rgba(150,177,209,.36) 46% 50%, transparent 50%),
+        linear-gradient(135deg, #123766 0%, #08224b 48%, #051633 100%);
+      box-shadow: inset 0 0 0 .5px #47566a;
+    }
+    .pv-legend-h { width: 21px; height: 14px; background-size: 33.333% 50%, 33.333% 50%, 100% 100%; }
+    .pv-legend-v { width: 14px; height: 21px; background-size: 50% 33.333%, 50% 33.333%, 100% 100%; }
+    @media (prefers-reduced-motion: reduce) { .home button { transition: none; } }
+  </style>
+</head>
+<body>
+  <div id="root"></div>
+  <script type="text/babel">
+    const { useState, useEffect, useRef, useMemo } = React;
+
+    // 部署 Apps Script 後，把網址填在這裡。空白＝尚未接通，不可假裝上傳成功。
+    const UPLOAD_ENDPOINT = '';
+    const DRIVE_FOLDER_URL = 'https://drive.google.com/drive/folders/1FCogF3Nsbgl0m4DcULpk3Y6ba9pR-IMY?usp=sharing';
+    const DRIVE_FOLDER_ID = '1FCogF3Nsbgl0m4DcULpk3Y6ba9pR-IMY';
+
+    const COLS = 25;
+    const ROWS = 6;
+    const PANEL = { w: 3, h: 2 };
+
+    // 卡二：下方約三個 1×1 去水口（大約位置，非實測）
+    const DRAINS = [
+      { x: 4, y: 5 },
+      { x: 11, y: 5 },
+      { x: 18, y: 5 },
+    ];
+    // 卡三：上方打橫六部冷氣機（大約位置）
+    const ACS = [
+      { x: 1, y: 0 }, { x: 5, y: 0 }, { x: 9, y: 0 },
+      { x: 13, y: 0 }, { x: 17, y: 0 }, { x: 21, y: 0 },
+    ];
+
+    const CARDS = {
+      1: {
+        id: 1,
+        title: '限制卡一',
+        text: '只有與通道相鄰的太陽能板才可以維修，而且每塊都要能夠維修。',
+      },
+      2: {
+        id: 2,
+        title: '限制卡二',
+        text: '下方有三個大約 1 米 × 1 米的去水口，清潔工人每月都要到天台清潔。',
+      },
+      3: {
+        id: 3,
+        title: '限制卡三',
+        text: '上方有六部冷氣機，維修人員除了要接近太陽能板，也要能夠維修冷氣機。',
+      },
+    };
+
+    const RotateCw = ({ className }) => (
+      <svg className={className} xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round"><path d="M21 12a9 9 0 1 1-9-9c2.52 0 4.93 1 6.72 2.73L21 8"/><polyline points="21 3 21 8 16 8"/></svg>
+    );
+    const Upload = ({ className }) => (
+      <svg className={className} xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="17 8 12 3 7 8"/><line x1="12" y1="3" x2="12" y2="15"/></svg>
+    );
+    const AlertTriangle = ({ className }) => (
+      <svg className={className} xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M10.29 3.86L1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z"/><line x1="12" y1="9" x2="12" y2="13"/><line x1="12" y1="17" x2="12.01" y2="17"/></svg>
+    );
+
+    const GRADE_LABELS = ['一', '二', '三', '四', '五', '六'];
+    const GROUP_OPTIONS = [
+      { id: 'e1', label: '增潤一組（愛班）', level: 'advanced' },
+      { id: 'e2xin', label: '增潤二組（信班）', level: 'enrich2' },
+      { id: 'e2wang', label: '增潤二組（望班）', level: 'enrich2' },
+      { id: 'basic', label: '基礎組', level: 'basic' },
+    ];
+
+    const MODEL_STEPS = ['現實問題', '合理假設', '建立數學模型', '求解並驗證', '應用於真實情境'];
+
+    // 開始介面：沿用平時遊戲的登入卡，另加「組別」
+    function StartScreen({ onStart, onGuest, onTeacher }) {
+      const [cls, setCls] = useState(null);
+      const [num, setNum] = useState('');
+      const [group, setGroup] = useState(null);
+      const [err, setErr] = useState('');
+      const ready = cls && num && group;
+      const pill = (active, base, activeCls) =>
+        'rounded-2xl py-3 text-xl font-black shadow-md border-b-4 transition-all ' +
+        (active ? activeCls + ' border-b-2 translate-y-[2px] ring-4 ring-offset-1 ring-blue-300' : base);
+      const submit = () => {
+        if (!ready) {
+          const miss = [];
+          if (!cls) miss.push('班別');
+          if (!num) miss.push('學號');
+          if (!group) miss.push('組別');
+          setErr('請先選擇：' + miss.join('、'));
+          return;
+        }
+        const g = GROUP_OPTIONS.find(o => o.id === group);
+        onStart({ grade: 5, cls, num, groupId: g.id, groupLabel: g.label, level: g.level });
+      };
+      return (
+        <div className="home" data-testid="start-screen">
+          <div className="home-card">
+            <header className="home-hero">
+              <svg className="home-art home-sun" viewBox="0 0 100 100" aria-hidden="true">
+                <circle cx="50" cy="50" r="43" fill="#fef3c7" />
+                <circle cx="50" cy="50" r="21" fill="#facc15" />
+                <g stroke="#f5b800" strokeWidth="5" strokeLinecap="round">
+                  <path d="M50 13v10M50 77v10M13 50h10M77 50h10M24 24l7 7M69 69l7 7M76 24l-7 7M31 69l-7 7" />
+                </g>
+              </svg>
+              <svg className="home-art home-panel" viewBox="0 0 130 110" aria-hidden="true">
+                <path d="M65 76v22M43 99h44" fill="none" stroke="#9b7bc5" strokeWidth="5" strokeLinecap="round" />
+                <path d="M27 13h81l15 65H9z" fill="#315ba8" stroke="#cbb5e8" strokeWidth="2" strokeLinejoin="round" />
+                <path d="M54 13 47 78M81 13l7 65M20 45h94M15 61h99M23 30h87" fill="none" stroke="#b9d4ff" strokeWidth="1.7" />
+              </svg>
+              <img className="home-badge" src="school-badge.png" alt="真鐸學校校徽" width="400" height="423" data-testid="school-badge" />
+              <p className="home-school">真鐸學校</p>
+              <h1>太陽能板密鋪建模</h1>
+              <div className="home-sub">
+                <span className="home-grade" data-testid="grade-fixed">五年級</span>
+                <span>數學建模工作坊</span>
+              </div>
+            </header>
+            <div className="home-body">
+              <div className="home-fields">
+                <div>
+                  <div className="home-label"><span className="home-step">1</span>班別</div>
+                  <div className="home-classes">
+                    {['信', '望', '愛'].map(c => (
+                      <button key={c} type="button" data-testid={'class-' + c} aria-pressed={cls === c}
+                        onClick={() => { setCls(c); setErr(''); }}
+                        className={'home-option home-class' + (cls === c ? ' is-active' : '')}>
+                        {c}
+                      </button>
+                    ))}
+                  </div>
+                </div>
+                <div>
+                  <label htmlFor="start-number" className="home-label"><span className="home-step">2</span>學號</label>
+                  <select id="start-number" data-testid="number-select" value={num} onChange={e => { setNum(e.target.value); setErr(''); }}
+                    disabled={!cls} className="home-number">
+                    <option value="">{cls ? '請選擇學號' : '請先選擇班別'}</option>
+                    {Array.from({ length: 36 }, (_, i) => String(i + 1)).map(n => (
+                      <option key={n} value={n}>{n}</option>
+                    ))}
+                  </select>
+                </div>
+              </div>
+              <div>
+                <div className="home-label"><span className="home-step">3</span>組別</div>
+                <div className="home-groups" data-testid="group-options">
+                  {GROUP_OPTIONS.map(o => (
+                    <button key={o.id} type="button" data-testid={'group-' + o.id} aria-pressed={group === o.id}
+                      onClick={() => { setGroup(o.id); setErr(''); }}
+                      className={'home-option home-group' + (group === o.id ? ' is-active' : '')}>
+                      {o.label}
+                    </button>
+                  ))}
+                </div>
+              </div>
+              {err && <p role="alert" className="text-center text-sm font-bold text-rose-600 mt-3" data-testid="start-error">{err}</p>}
+              <button type="button" data-testid="btn-start" onClick={submit}
+                className={'home-start' + (ready ? '' : ' not-ready')}>
+                開始 ▶
+              </button>
+              <div className="home-secondary">
+                <button type="button" data-testid="btn-guest" onClick={onGuest} className="home-guest">訪客模式</button>
+                <button type="button" data-testid="btn-teacher" onClick={onTeacher} className="home-teacher">老師平台</button>
+              </div>
+              <p className="home-note">訪客模式供畢業禮展示，不用填寫班別、學號或組別。</p>
+            </div>
+          </div>
+        </div>
+      );
+    }
+
+    // 增潤二組／基礎組用的密鋪格（沒有通道、沒有限制卡）
+    // 太陽能板外觀（只負責繪圖，不影響放置或覆蓋率）
+    // 畫面與兩張匯出圖共用同一組繪圖路徑；直放為橫放旋轉後的同一塊板。
+    function pvGeometry(orientation) {
+      const horizontal = orientation === 'H';
+      const tr = ([x, y]) => horizontal ? [x, y] : [200 - y, x];
+      const rect = (a, b, c, d) => [[a, b], [c, b], [c, d], [a, d]];
+      const shapes = [];
+      const poly = (points, fill) => shapes.push({ type: 'poly', points: points.map(tr), fill });
+      const box = (inset, fill) => poly(rect(inset, inset, 300 - inset, 200 - inset), fill);
+      const lines = (segments, stroke, strokeWidth, opacity) => shapes.push({
+        type: 'lines', segments: segments.map(seg => seg.map(tr)), stroke, strokeWidth, opacity
+      });
+
+      const gradient = (a, b, stops) => ({ a: tr(a), b: tr(b), stops });
+      const gradients = {
+        frame: gradient([0, 0], [90, 200], [[0, '#d9dfe5'], [.35, '#aeb8c3'], [.62, '#c8d0d8'], [1, '#9ba7b4']]),
+        cell: gradient([0, 0], [300, 200], [[0, '#103568'], [.45, '#0b2a55'], [1, '#071e42']]),
+        divider: gradient([0, 0], [300, 200], [[0, '#587396'], [.45, '#556d8c'], [1, '#536783']]),
+        sheen: gradient([35, 195], [265, 5], [[0, '#ffffff', 0], [.28, '#ffffff', 0], [.40, '#e4efff', .035], [.49, '#ffffff', .13], [.55, '#e4efff', .09], [.68, '#ffffff', 0], [1, '#ffffff', 0]])
+      };
+
+      // 薄鋁框：外緣亮銀色，內緣深灰，最內層為深色密封邊
+      box(0, '#e3e8ed');
+      box(1.05, '@frame');
+      box(3.85, '#687687');
+      box(4.65, '#030e21');
+      box(5.65, '@divider');
+
+      const cols = 6, rows = 4, inset = 7.1, gap = 1.65, k = 3.5;
+      const cw = (300 - inset * 2 - gap * (cols - 1)) / cols;
+      const ch = (200 - inset * 2 - gap * (rows - 1)) / rows;
+      const cells = [], fingers = [], buses = [], ribbons = [];
+      for (let r = 0; r < rows; r++) {
+        for (let c = 0; c < cols; c++) {
+          const x = inset + c * (cw + gap), y = inset + r * (ch + gap);
+          cells.push({ x, y });
+          const points = [[x+k,y],[x+cw-k,y],[x+cw,y+k],[x+cw,y+ch-k],[x+cw-k,y+ch],[x+k,y+ch],[x,y+ch-k],[x,y+k]];
+          poly(points, '@cell');
+          if ((r * 2 + c) % 4 === 1) shapes.push({ type: 'poly', points: points.map(tr), fill: '#173f70', opacity: .16 });
+          for (let f = 1; f <= 5; f++) {
+            const fx = x + cw * f / 6;
+            fingers.push([[fx, y + 1.2], [fx, y + ch - 1.2]]);
+          }
+          for (let b = 1; b <= 3; b++) {
+            const by = y + ch * b / 4;
+            buses.push([[x + .7, by], [x + cw - .7, by]]);
+            if (c < cols - 1) ribbons.push([[x + cw, by], [x + cw + gap, by]]);
+          }
+        }
+      }
+      lines(fingers, '#89a6cb', .4, .07);
+      lines(buses, '#c2cfdd', .8, .20);
+      lines(ribbons, '#c2cfdd', .75, .25);
+      box(5.65, '@sheen');
+
+      // 鋁框四角的斜接縫
+      lines([
+        [[1, 1], [4.5, 4.5]], [[299, 1], [295.5, 4.5]],
+        [[1, 199], [4.5, 195.5]], [[299, 199], [295.5, 195.5]]
+      ], '#657383', .55, .65);
+
+      return { width: horizontal ? 300 : 200, height: horizontal ? 200 : 300, cells, shapes, gradients };
+    }
+    const PV_GEOMETRY = { H: pvGeometry('H'), V: pvGeometry('V') };
+
+    function SolarPanelFace({ orientation }) {
+      const g = PV_GEOMETRY[orientation === 'H' ? 'H' : 'V'];
+      const uid = 'pv' + React.useId().replace(/[^a-zA-Z0-9_-]/g, '');
+      const paint = fill => fill.startsWith('@') ? 'url(#' + uid + '-' + fill.slice(1) + ')' : fill;
+      return (
+        <div className="pv-panel">
+          <svg viewBox={'0 0 ' + g.width + ' ' + g.height} preserveAspectRatio="none" aria-hidden="true" focusable="false">
+            <defs>
+              {Object.entries(g.gradients).map(([name, gr]) => (
+                <linearGradient key={name} id={uid + '-' + name} gradientUnits="userSpaceOnUse" x1={gr.a[0]} y1={gr.a[1]} x2={gr.b[0]} y2={gr.b[1]}>
+                  {gr.stops.map((st, i) => <stop key={i} offset={st[0]} stopColor={st[1]} stopOpacity={st.length > 2 ? st[2] : 1} />)}
+                </linearGradient>
+              ))}
+            </defs>
+            {g.shapes.map((sh, i) => sh.type === 'poly' ? (
+              <polygon key={i} points={sh.points.map(pt => pt.join(',')).join(' ')} fill={paint(sh.fill)} fillOpacity={sh.opacity === undefined ? 1 : sh.opacity} />
+            ) : (
+              <path key={i} d={sh.segments.map(([a, b]) => 'M' + a.join(' ') + 'L' + b.join(' ')).join('')} stroke={sh.stroke} strokeOpacity={sh.opacity} strokeWidth={sh.strokeWidth} fill="none" />
+            ))}
+          </svg>
+          <span className="pv-label">{orientation === 'H' ? '橫 3×2' : '直 2×3'}</span>
+        </div>
+      );
+    }
+
+    function drawSolarPanel(ctx, x, y, width, height, orientation) {
+      const g = PV_GEOMETRY[orientation === 'H' ? 'H' : 'V'];
+      ctx.save();
+      // 鋁框及玻璃面均畫在原有太陽能板範圍內
+      ctx.beginPath();
+      ctx.rect(x, y, width, height);
+      ctx.clip();
+      ctx.save();
+      ctx.translate(x, y);
+      ctx.scale(width / g.width, height / g.height);
+      const paints = {};
+      Object.entries(g.gradients).forEach(([name, gr]) => {
+        const grad = ctx.createLinearGradient(gr.a[0], gr.a[1], gr.b[0], gr.b[1]);
+        gr.stops.forEach(st => {
+          const n = parseInt(st[1].slice(1), 16);
+          const alpha = st.length > 2 ? st[2] : 1;
+          grad.addColorStop(st[0], 'rgba(' + ((n >> 16) & 255) + ',' + ((n >> 8) & 255) + ',' + (n & 255) + ',' + alpha + ')');
+        });
+        paints['@' + name] = grad;
+      });
+      g.shapes.forEach(sh => {
+        ctx.globalAlpha = sh.opacity === undefined ? 1 : sh.opacity;
+        ctx.beginPath();
+        if (sh.type === 'poly') {
+          sh.points.forEach((pt, i) => i ? ctx.lineTo(pt[0], pt[1]) : ctx.moveTo(pt[0], pt[1]));
+          ctx.closePath();
+          ctx.fillStyle = paints[sh.fill] || sh.fill;
+          ctx.fill();
+        } else {
+          sh.segments.forEach(([a, b]) => { ctx.moveTo(a[0], a[1]); ctx.lineTo(b[0], b[1]); });
+          ctx.strokeStyle = sh.stroke;
+          ctx.lineWidth = sh.strokeWidth;
+          ctx.stroke();
+        }
+      });
+      ctx.restore();
+
+      // 右下角小字：標明方向及尺寸
+      const frame = Math.min(width, height) * 5.65 / 200;
+      const label = orientation === 'H' ? '橫 3×2' : '直 2×3';
+      let fontSize = Math.max(10, Math.min(12, width * .08));
+      const setFont = () => { ctx.font = '600 ' + fontSize + 'px "Noto Sans CJK TC", "Microsoft JhengHei", "PingFang TC", sans-serif'; };
+      setFont();
+      while (ctx.measureText(label).width > width - frame * 2 - 8 && fontSize > 7) {
+        fontSize -= .5;
+        setFont();
+      }
+      const tw = ctx.measureText(label).width;
+      const padX = 2, badgeH = fontSize + 2;
+      const right = x + width - frame - 1, bottom = y + height - frame - 1;
+      ctx.fillStyle = 'rgba(3,14,35,.50)';
+      ctx.fillRect(right - tw - padX * 2, bottom - badgeH, tw + padX * 2, badgeH);
+      ctx.fillStyle = '#ffffff';
+      ctx.shadowColor = 'rgba(2,10,28,.95)';
+      ctx.shadowBlur = 1.5;
+      ctx.shadowOffsetY = .5;
+      ctx.textAlign = 'center';
+      ctx.textBaseline = 'middle';
+      ctx.fillText(label, right - padX - tw / 2, bottom - badgeH / 2);
+      ctx.restore();
+    }
+
+    function SimpleRoof({ cols, rows, tiles, setTiles, lockOrientation, testid }) {
+      const [orientation, setOrientation] = useState(lockOrientation || 'H');
+      const ori = lockOrientation || orientation;
+      useEffect(() => { if (lockOrientation) setOrientation(lockOrientation); }, [lockOrientation]);
+      const cell = cols <= 12 ? 44 : 30;
+      const click = (x, y) => {
+        const hit = tiles.find(t => x >= t.x && x < t.x + t.w && y >= t.y && y < t.y + t.h);
+        if (hit) { setTiles(tiles.filter(t => t.id !== hit.id)); return; }
+        const w = ori === 'H' ? 3 : 2;
+        const h = ori === 'H' ? 2 : 3;
+        if (x + w > cols || y + h > rows) return;
+        const overlap = tiles.some(t => !(x + w <= t.x || x >= t.x + t.w || y + h <= t.y || y >= t.y + t.h));
+        if (overlap) return;
+        setTiles([...tiles, { id: 't' + Date.now() + Math.random(), x, y, w, h, orientation: ori }]);
+      };
+      const covered = tiles.reduce((s, t) => s + t.w * t.h, 0);
+      const pct = Math.round((covered / (cols * rows)) * 100);
+      return (
+        <div className="space-y-3" data-testid={testid}>
+          <div className="flex flex-wrap gap-2 items-center">
+            {!lockOrientation && (
+              <>
+                <button type="button" onClick={() => setOrientation('H')}
+                  className={'px-3 py-2 rounded-xl text-xs font-bold ' + (ori === 'H' ? 'bg-blue-600 text-white' : 'bg-blue-50 text-blue-800')}>橫向太陽能板 3×2</button>
+                <button type="button" onClick={() => setOrientation('V')}
+                  className={'px-3 py-2 rounded-xl text-xs font-bold ' + (ori === 'V' ? 'bg-teal-600 text-white' : 'bg-teal-50 text-teal-800')}>直向太陽能板 2×3</button>
+              </>
+            )}
+            {lockOrientation && (
+              <span className={'px-3 py-2 rounded-xl text-xs font-black ' + (ori === 'H' ? 'bg-blue-600 text-white' : 'bg-teal-600 text-white')}>
+                {ori === 'H' ? '全部橫放：橫向太陽能板 3×2' : '全部直放：直向太陽能板 2×3'}
+              </span>
+            )}
+            <button type="button" onClick={() => setTiles(tiles.slice(0, -1))} className="px-3 py-2 rounded-xl text-xs font-bold bg-slate-100">復原</button>
+            <button type="button" onClick={() => setTiles([])} className="px-3 py-2 rounded-xl text-xs font-bold bg-rose-50 text-rose-700">清空</button>
+            <span className="text-xs font-bold text-slate-600 ml-auto" data-testid={testid + '-stat'}>
+              已放 {tiles.length} 塊｜覆蓋率 {pct}%
+            </span>
+          </div>
+          <div className="overflow-x-auto bg-slate-200/80 p-3 rounded-2xl border-2 border-slate-300">
+            <div className="text-center text-xs font-black text-emerald-800 mb-2">⟵ 總長度：{cols} 米 ⟶</div>
+            <div className="flex items-center gap-2 w-max mx-auto">
+              <div className="text-xs font-black text-emerald-800 bg-white rounded-full border-2 border-emerald-500 px-2 py-2 shrink-0">闊 {rows} 米</div>
+              <div className="relative bg-slate-400 border-4 border-slate-800 rounded-lg shrink-0" data-testid={testid + '-grid'}
+                style={{ width: cols * cell, height: rows * cell }}>
+                <div className="absolute inset-0 grid gap-[1px] bg-slate-400" style={{ gridTemplateColumns: 'repeat(' + cols + ', 1fr)', gridTemplateRows: 'repeat(' + rows + ', 1fr)' }}>
+                  {Array.from({ length: rows }).map((_, r) => Array.from({ length: cols }).map((_, c) => (
+                    <button key={r + '-' + c} type="button" onClick={() => click(c, r)} className="bg-slate-50 hover:bg-emerald-100 border-0 p-0" />
+                  )))}
+                </div>
+                {tiles.map(t => (
+                  <div key={t.id} onClick={() => click(t.x, t.y)} className="absolute p-[1.5px] cursor-pointer"
+                    style={{ left: (t.x / cols) * 100 + '%', top: (t.y / rows) * 100 + '%', width: (t.w / cols) * 100 + '%', height: (t.h / rows) * 100 + '%' }}>
+                    <SolarPanelFace orientation={t.orientation} />
+                  </div>
+                ))}
+              </div>
+            </div>
+          </div>
+          <p className="text-[11px] text-slate-500">點一下空格放置太陽能板；點已放的太陽能板可收回。</p>
+        </div>
+      );
+    }
+
+    function ModelingActivity({ info, onBack }) {
+      const basic = info.level === 'basic';
+      const [step, setStep] = useState(0);
+      const [assumptions, setAssumptions] = useState({});
+      const [assumeNote, setAssumeNote] = useState('');
+      const [task, setTask] = useState(basic ? 1 : 1);
+      const [dir1, setDir1] = useState('H');
+      const [t1H, setT1H] = useState([]);
+      const [t1V, setT1V] = useState([]);
+      const [t2, setT2] = useState([]);
+      const [finding, setFinding] = useState('');
+      const [applyNote, setApplyNote] = useState('');
+
+      const assumptionList = basic
+        ? ['太陽能板都是長 3 米、闊 2 米，大小相同。', '只用單一方向：全部橫放，或全部直放。', '太陽能板之間不留空隙，也不重疊。', '空地是長方形，長 12 米、闊 6 米。']
+        : ['太陽能板都是長 3 米、闊 2 米，大小相同。', '太陽能板可以橫放，也可以直放，兩種方向可以混合。', '太陽能板之間不留空隙，也不重疊。', '天台是長方形，先不考慮其他設施。'];
+
+      const card = 'bg-white rounded-2xl border border-slate-200 p-4 sm:p-5 shadow-sm space-y-3';
+      const who = GRADE_LABELS[info.grade - 1] + info.cls + '　' + info.num + ' 號';
+
+      return (
+        <div className="min-h-screen bg-slate-100 text-slate-800 pb-16" data-testid={basic ? 'view-basic' : 'view-enrich2'}>
+          <header className="bg-gradient-to-r from-emerald-700 to-teal-700 text-white px-4 py-4 shadow-lg">
+            <div className="max-w-5xl mx-auto flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between">
+              <div>
+                <h1 className="text-lg sm:text-xl font-black tracking-wide">太陽能板密鋪建模工作坊</h1>
+                <p className="text-emerald-100 text-xs mt-1" data-testid="activity-group">{info.groupLabel}｜{basic ? '以任務一為主' : '可做到任務二'}｜完整數學建模活動</p>
+              </div>
+              <div className="flex items-center gap-2">
+                <span className="bg-white/15 rounded-xl px-3 py-1.5 text-xs font-bold" data-testid="activity-identity">{who}</span>
+                <button type="button" onClick={onBack} className="bg-white text-emerald-800 rounded-xl px-3 py-1.5 text-xs font-black" data-testid="btn-back-start">返回開始介面</button>
+              </div>
+            </div>
+          </header>
+
+          <main className="max-w-5xl mx-auto px-3 sm:px-4 mt-4 space-y-4">
+            <div className="bg-white rounded-2xl border border-slate-200 p-3 shadow-sm grid grid-cols-2 sm:grid-cols-5 gap-2" data-testid="model-steps">
+              {MODEL_STEPS.map((s, i) => (
+                <button key={s} type="button" data-testid={'step-' + (i + 1)} onClick={() => setStep(i)}
+                  className={'px-2 py-2.5 rounded-xl text-xs font-black ' + (step === i ? 'bg-emerald-600 text-white shadow' : 'bg-slate-100 text-slate-600 hover:bg-slate-200')}>
+                  {i + 1}. {s}
+                </button>
+              ))}
+            </div>
+
+            {step === 0 && (
+              <div className={card} data-testid="step-panel-1">
+                <h2 className="font-black text-slate-800">1. 現實問題</h2>
+                {basic ? (
+                  <>
+                    <p className="text-sm leading-relaxed">工程第一期選址在天台花園旁的一塊空地，長 12 米、闊 6 米。工程部運來一批標準太陽能板，長 3 米、闊 2 米。</p>
+                    <p className="text-sm leading-relaxed">工人們正在爭論：究竟是全部橫放好，還是全部直放好？</p>
+                    <p className="text-sm font-bold text-emerald-800">問題：怎樣用這些太陽能板鋪設這塊空地，才能填滿而不留空隙？</p>
+                  </>
+                ) : (
+                  <>
+                    <p className="text-sm leading-relaxed">學校計劃在天台鋪設太陽能板。太陽能板長 3 米、闊 2 米。</p>
+                    <p className="text-sm leading-relaxed">任務一：天台花園旁的一塊空地，長 12 米、闊 6 米。工人爭論全部橫放好，還是全部直放好？</p>
+                    <p className="text-sm leading-relaxed">任務二：天台長 25 米、闊 6 米。能否用橫放與直放混合，把天台完全填滿而不留空隙？</p>
+                    <p className="text-sm font-bold text-emerald-800">問題：怎樣設計太陽能板的鋪設方案，才能盡量填滿天台？</p>
+                  </>
+                )}
+              </div>
+            )}
+
+            {step === 1 && (
+              <div className={card} data-testid="step-panel-2">
+                <h2 className="font-black text-slate-800">2. 合理假設</h2>
+                <p className="text-sm">為了把現實問題變成可以計算的數學問題，先選出你們認為合理的假設：</p>
+                {assumptionList.map((a, i) => (
+                  <label key={i} className="flex items-start gap-2 text-sm">
+                    <input type="checkbox" className="mt-1" checked={!!assumptions[i]} onChange={e => setAssumptions({ ...assumptions, [i]: e.target.checked })} />
+                    <span>{a}</span>
+                  </label>
+                ))}
+                <textarea value={assumeNote} onChange={e => setAssumeNote(e.target.value)} placeholder="其他假設（可選填）"
+                  className="w-full rounded-xl border border-slate-300 p-2 text-sm" rows={2} />
+              </div>
+            )}
+
+            {step === 2 && (
+              <div className={card} data-testid="step-panel-3">
+                <h2 className="font-black text-slate-800">3. 建立數學模型</h2>
+                <ul className="text-sm leading-relaxed list-disc pl-5 space-y-1">
+                  <li>把{basic ? '空地' : '天台'}看成方格圖，每格代表 1 米 × 1 米。</li>
+                  {basic ? (
+                    <li>空地是 12 格 × 6 格的長方形。</li>
+                  ) : (
+                    <>
+                      <li>任務一的空地是 12 格 × 6 格的長方形。</li>
+                      <li>任務二的天台是 25 格 × 6 格的長方形。</li>
+                    </>
+                  )}
+                  <li>一塊太陽能板橫放時佔 3 格 × 2 格；直放時佔 2 格 × 3 格。</li>
+                  <li>密鋪就是用這些長方形把方格圖填滿，不留空隙，也不重疊。</li>
+                </ul>
+                <div className="grid grid-cols-12 gap-[1px] bg-slate-300 border-2 border-slate-700 w-full max-w-md" style={{ aspectRatio: '12 / 6' }}>
+                  {Array.from({ length: 72 }).map((_, i) => <div key={i} className="bg-slate-50" />)}
+                </div>
+                <p className="text-[11px] text-slate-500">模型示意：12 米 × 6 米的方格圖</p>
+              </div>
+            )}
+
+            {step === 3 && (
+              <div className={card} data-testid="step-panel-4">
+                <h2 className="font-black text-slate-800">4. 求解並驗證</h2>
+                {!basic && (
+                  <div className="flex gap-2">
+                    <button type="button" data-testid="task-1" onClick={() => setTask(1)}
+                      className={'px-4 py-2 rounded-xl text-xs font-black ' + (task === 1 ? 'bg-blue-600 text-white' : 'bg-slate-100 text-slate-600')}>任務一｜12 米 × 6 米</button>
+                    <button type="button" data-testid="task-2" onClick={() => setTask(2)}
+                      className={'px-4 py-2 rounded-xl text-xs font-black ' + (task === 2 ? 'bg-amber-500 text-white' : 'bg-slate-100 text-slate-600')}>任務二｜25 米 × 6 米理想密鋪</button>
+                  </div>
+                )}
+                {(basic || task === 1) ? (
+                  <div className="space-y-3">
+                    <p className="text-sm font-bold">任務一：空地長 12 米、闊 6 米。請分別畫出全部橫放和全部直放的設計。</p>
+                    <div className="flex gap-2">
+                      <button type="button" data-testid="dir-h" onClick={() => setDir1('H')}
+                        className={'px-4 py-2 rounded-xl text-xs font-black ' + (dir1 === 'H' ? 'bg-blue-600 text-white' : 'bg-blue-50 text-blue-800')}>全部橫放</button>
+                      <button type="button" data-testid="dir-v" onClick={() => setDir1('V')}
+                        className={'px-4 py-2 rounded-xl text-xs font-black ' + (dir1 === 'V' ? 'bg-teal-600 text-white' : 'bg-teal-50 text-teal-800')}>全部直放</button>
+                    </div>
+                    {dir1 === 'H'
+                      ? <SimpleRoof cols={12} rows={6} tiles={t1H} setTiles={setT1H} lockOrientation="H" testid="roof-task1-h" />
+                      : <SimpleRoof cols={12} rows={6} tiles={t1V} setTiles={setT1V} lockOrientation="V" testid="roof-task1-v" />}
+                    <p className="text-xs text-slate-600">全部橫放已放 {t1H.length} 塊；全部直放已放 {t1V.length} 塊。請比較兩種設計，並用除法驗證。</p>
+                  </div>
+                ) : (
+                  <div className="space-y-3">
+                    <p className="text-sm font-bold">任務二：天台長 25 米、闊 6 米。請研究沒有其他限制的理想密鋪，可用橫放與直放混合。</p>
+                    <SimpleRoof cols={25} rows={6} tiles={t2} setTiles={setT2} testid="roof-task2" />
+                  </div>
+                )}
+                <textarea value={finding} onChange={e => setFinding(e.target.value)} placeholder="我的發現：哪一種設計能剛好鋪滿？原因是甚麼？"
+                  className="w-full rounded-xl border border-slate-300 p-2 text-sm" rows={2} />
+              </div>
+            )}
+
+            {step === 4 && (
+              <div className={card} data-testid="step-panel-5">
+                <h2 className="font-black text-slate-800">5. 應用於真實情境</h2>
+                {basic ? (
+                  <p className="text-sm leading-relaxed">如果空地的長或闊改變了，全部橫放和全部直放是否仍然能剛好鋪滿？你們會怎樣用今天的方法判斷？</p>
+                ) : (
+                  <p className="text-sm leading-relaxed">真實的天台可能還有其他需要考慮的地方。你們會怎樣把任務二的理想密鋪方案，調整成適合真實天台的設計？</p>
+                )}
+                <textarea value={applyNote} onChange={e => setApplyNote(e.target.value)} placeholder="寫下你們的想法"
+                  className="w-full rounded-xl border border-slate-300 p-2 text-sm" rows={3} />
+              </div>
+            )}
+
+            <div className="flex justify-between">
+              <button type="button" disabled={step === 0} onClick={() => setStep(step - 1)} className="px-4 py-2 rounded-xl text-xs font-black bg-white border disabled:opacity-40">上一步</button>
+              <button type="button" disabled={step === 4} onClick={() => setStep(step + 1)} className="px-4 py-2 rounded-xl text-xs font-black bg-emerald-600 text-white disabled:opacity-40" data-testid="btn-next-step">下一步</button>
+            </div>
+          </main>
+          <footer className="text-center text-[10px] text-slate-400 mt-8 px-4">真鐸學校數學建模</footer>
+        </div>
+      );
+    }
+
+
+    function TeacherPlatform({ onBack }) {
+      return (
+        <div className="min-h-screen bg-slate-100 text-slate-800 pb-16" data-testid="view-teacher">
+          <header className="bg-gradient-to-r from-slate-700 to-slate-800 text-white px-4 py-4 shadow-lg">
+            <div className="max-w-4xl mx-auto flex items-center justify-between">
+              <h1 className="text-lg sm:text-xl font-black">老師平台</h1>
+              <button type="button" data-testid="btn-back-start" onClick={onBack} className="bg-white text-slate-800 rounded-xl px-3 py-1.5 text-xs font-black">返回開始介面</button>
+            </div>
+          </header>
+          <main className="max-w-4xl mx-auto px-4 mt-4 space-y-4">
+            <div className="bg-white rounded-2xl border border-slate-200 p-5 shadow-sm space-y-3">
+              <h2 className="font-black">查看同學作品</h2>
+              <p className="text-sm leading-relaxed">同學的作品存放在 Google Drive 的提交資料夾。按下面的按鈕，會在新分頁開啟該資料夾。資料夾內現有五愛、五望、五信。</p>
+              <a href={DRIVE_FOLDER_URL} target="_blank" rel="noreferrer" data-testid="teacher-drive-link"
+                className="inline-flex items-center gap-2 bg-blue-600 hover:bg-blue-700 text-white font-black py-3 px-5 rounded-xl text-sm shadow">
+                開啟 Google Drive 提交資料夾
+              </a>
+              <p className="text-[11px] text-slate-500 break-all">{DRIVE_FOLDER_URL}</p>
+              <div className="flex flex-wrap gap-2 text-xs font-bold">
+                <span className="bg-slate-100 rounded-lg px-3 py-1.5">五愛</span>
+                <span className="bg-slate-100 rounded-lg px-3 py-1.5">五望</span>
+                <span className="bg-slate-100 rounded-lg px-3 py-1.5">五信</span>
+              </div>
+            </div>
+            <TeacherPreviewLink />
+            <div className="p-4 rounded-2xl border-2 border-amber-400 bg-amber-50 text-amber-950 text-xs font-bold" data-testid="teacher-upload-status">
+              {UPLOAD_ENDPOINT ? '已設定上傳功能。' : '上傳尚未接通，同學暫時未能由 App 直接上傳作品。'}
+            </div>
+          </main>
+        </div>
+      );
+    }
+
+    const PREVIEW_MODE = new URLSearchParams(window.location.search).get('mode') === 'preview';
+
+    const getPreviewUrl = () => {
+      const u = new URL(window.location.href);
+      u.search = '';
+      u.hash = '';
+      return u.href + '?mode=preview';
+    };
+
+    function buildPreviewDesign(horizontal, vertical, studentClass, studentNumber) {
+      const canvas = document.createElement('canvas');
+      const scale = 60, ox = 60, gw = 12 * scale, gh = 6 * scale;
+      canvas.width = gw + ox * 2;
+      canvas.height = 1060;
+      const ctx = canvas.getContext('2d');
+      ctx.fillStyle = '#ffffff';
+      ctx.fillRect(0, 0, canvas.width, canvas.height);
+      ctx.fillStyle = '#0f766e';
+      ctx.font = 'bold 30px "Noto Sans CJK TC", "Microsoft JhengHei", "PingFang TC", sans-serif';
+      ctx.fillText('預習任務一：太陽能板設計圖', ox, 52);
+      ctx.fillStyle = '#334155';
+      ctx.font = '20px "Noto Sans CJK TC", "Microsoft JhengHei", "PingFang TC", sans-serif';
+      ctx.fillText('班別：' + studentClass + '　　學號：' + studentNumber + '　　空地：長 12 米、闊 6 米', ox, 88);
+
+      [
+        { title: '全部橫放', tiles: horizontal, color: '#2563eb', label: '橫 3×2' },
+        { title: '全部直放', tiles: vertical, color: '#0d9488', label: '直 2×3' }
+      ].forEach((design, i) => {
+        const top = 150 + i * 450;
+        ctx.fillStyle = '#1e293b';
+        ctx.font = 'bold 23px "Noto Sans CJK TC", "Microsoft JhengHei", "PingFang TC", sans-serif';
+        ctx.fillText(design.title + '：已放 ' + design.tiles.length + ' 塊（覆蓋 ' + Math.round(design.tiles.length * 6 / 72 * 100) + '%）', ox, top - 16);
+        ctx.fillStyle = '#f8fafc';
+        ctx.fillRect(ox, top, gw, gh);
+        design.tiles.forEach(t => {
+          drawSolarPanel(ctx, ox + t.x * scale + 1, top + t.y * scale + 1, t.w * scale - 2, t.h * scale - 2, t.orientation);
+        });
+        ctx.strokeStyle = 'rgba(100,116,139,0.45)';
+        ctx.lineWidth = 1;
+        ctx.beginPath();
+        for (let x = 0; x <= 12; x++) { ctx.moveTo(ox + x * scale, top); ctx.lineTo(ox + x * scale, top + gh); }
+        for (let y = 0; y <= 6; y++) { ctx.moveTo(ox, top + y * scale); ctx.lineTo(ox + gw, top + y * scale); }
+        ctx.stroke();
+        ctx.strokeStyle = '#1e293b';
+        ctx.lineWidth = 3;
+        ctx.strokeRect(ox, top, gw, gh);
+      });
+      return canvas.toDataURL('image/png').split(',')[1];
+    }
+
+    // 預習繳交：同學在 App 內完成全部橫放及全部直放後，一鍵上傳設計圖（做法與上課任務二相同）
+    function PreviewUpload({ horizontal, vertical }) {
+      const [cls, setCls] = useState('');
+      const [num, setNum] = useState('');
+      const [busy, setBusy] = useState(false);
+      const [state, setState] = useState({ status: 'idle', message: '' });
+      const [designUrl, setDesignUrl] = useState(null);
+      const busyRef = useRef(false);
+      const uploadedRef = useRef({});
+      const clearMessage = () => setState({ status: 'idle', message: '' });
+
+      const upload = async () => {
+        if (busyRef.current) return;
+        if (!['信', '望', '愛'].includes(cls) || !/^(?:[1-9]|[12][0-9]|3[0-6])$/.test(num)) {
+          setState({ status: 'error', message: '請先選擇班別及學號（1 至 36）。' });
+          return;
+        }
+        if (!horizontal.length || !vertical.length) {
+          setState({ status: 'error', message: '請先在上方完成「全部橫放」和「全部直放」兩個設計，再上傳。' });
+          return;
+        }
+        const studentClass = '五' + cls;
+        const studentNumber = String(Number(num));
+        const numberLabel = studentNumber.padStart(2, '0') + '號';
+        const base64 = buildPreviewDesign(horizontal, vertical, studentClass, studentNumber);
+        setDesignUrl('data:image/png;base64,' + base64);
+        if (!UPLOAD_ENDPOINT) {
+          setState({ status: 'blocked', message: '上傳尚未接通，設計圖未能上傳到 Google Drive。請等候老師指示如何繳交。' });
+          return;
+        }
+        const key = studentClass + '|' + studentNumber + '|' + base64;
+        if (uploadedRef.current[key]) {
+          setState({ status: 'success', message: '這份設計圖先前已上傳到 Google Drive，這次沒有重複上傳。' });
+          return;
+        }
+        busyRef.current = true;
+        setBusy(true);
+        setState({ status: 'uploading', message: '正在上傳設計圖……請勿關閉此頁。' });
+        try {
+          const hk = new Date(Date.now() + 8 * 60 * 60 * 1000).toISOString();
+          const stamp = hk.slice(0, 19).replace(/[-:]/g, '').replace('T', '-');
+          const filename = '預習任務一_' + studentClass + '_' + numberLabel + '_設計圖_' + stamp + '.png';
+          const res = await fetch(UPLOAD_ENDPOINT, {
+            method: 'POST',
+            // 使用純文字傳送 JSON，避免 Apps Script 不支援的跨來源預檢請求。
+            headers: { 'Content-Type': 'text/plain;charset=UTF-8' },
+            body: JSON.stringify({
+              filename,
+              mimeType: 'image/png',
+              base64,
+              studentClass,
+              studentNumber,
+              stage: 'preview-task1',
+              uploadType: 'preview-design',
+              sequence: 1,
+              submittedAt: stamp,
+              folderId: DRIVE_FOLDER_ID,
+            }),
+          });
+          if (!res.ok) throw new Error('伺服器回應 ' + res.status);
+          const data = await res.json().catch(() => null);
+          if (!data || data.ok !== true) throw new Error((data && data.error) || '未能確認檔案已存入 Google Drive');
+          uploadedRef.current[key] = true;
+          setState({ status: 'success', message: '設計圖已上傳到 Google Drive。老師上課後可在提交資料夾查看。' });
+        } catch (e) {
+          setState({ status: 'error', message: '上傳失敗，設計圖未能上傳。請稍後再試或聯絡老師。' });
+        } finally {
+          busyRef.current = false;
+          setBusy(false);
+        }
+      };
+
+      const statusStyle = state.status === 'success' ? 'bg-emerald-50 border-emerald-300 text-emerald-800'
+        : state.status === 'uploading' ? 'bg-sky-50 border-sky-300 text-sky-800'
+        : 'bg-rose-50 border-rose-300 text-rose-800';
+
+      return (
+        <section className="bg-white rounded-2xl border border-slate-200 p-4 sm:p-5 shadow-sm space-y-4" data-testid="preview-upload">
+          <div>
+            <h2 className="text-base sm:text-lg font-black text-slate-800">繳交預習設計圖</h2>
+            <p className="text-sm text-slate-600 mt-1">在上方完成「全部橫放」和「全部直放」兩個設計後，選擇班別和學號，再按「上傳到 Google Drive」。兩個設計會合成一張設計圖，並標明班別和學號。</p>
+          </div>
+
+          {!UPLOAD_ENDPOINT && (
+            <div className="p-3 rounded-xl border-2 border-amber-400 bg-amber-50 text-amber-950 text-sm font-bold" data-testid="preview-upload-not-connected">
+              上傳尚未接通
+              <p className="font-medium mt-1">現在未能上傳設計圖，請等候老師指示如何繳交。</p>
+            </div>
+          )}
+
+          <fieldset disabled={busy} className="space-y-4 min-w-0 disabled:opacity-70">
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 sm:gap-4">
+              <div>
+                <label htmlFor="preview-class" className="block text-sm font-black mb-1.5">班別</label>
+                <select id="preview-class" data-testid="preview-class" value={cls}
+                  onChange={e => { setCls(e.target.value); clearMessage(); }}
+                  className="w-full h-12 rounded-xl border-2 border-slate-200 bg-white px-3 text-base">
+                  <option value="">請選擇班別</option>
+                  {['信', '望', '愛'].map(c => <option key={c} value={c}>{'五' + c}</option>)}
+                </select>
+              </div>
+              <div>
+                <label htmlFor="preview-number" className="block text-sm font-black mb-1.5">學號</label>
+                <select id="preview-number" data-testid="preview-number" value={num}
+                  onChange={e => { setNum(e.target.value); clearMessage(); }}
+                  className="w-full h-12 rounded-xl border-2 border-slate-200 bg-white px-3 text-base">
+                  <option value="">請選擇學號</option>
+                  {Array.from({ length: 36 }, (_, i) => <option key={i + 1} value={String(i + 1)}>{i + 1} 號</option>)}
+                </select>
+              </div>
+            </div>
+
+            <p className="text-xs text-slate-600" data-testid="preview-design-summary">
+              將上傳的設計圖：全部橫放 {horizontal.length} 塊、全部直放 {vertical.length} 塊
+              {cls && num ? '；檔名：預習任務一_五' + cls + '_' + num.padStart(2, '0') + '號_設計圖' : ''}
+            </p>
+
+            <button type="button" data-testid="preview-btn-upload" onClick={upload} disabled={busy}
+              className="w-full bg-blue-600 hover:bg-blue-700 disabled:opacity-60 text-white font-black py-3 px-4 rounded-xl text-sm sm:text-base flex items-center justify-center gap-2 shadow">
+              <Upload className="w-5 h-5" />{busy ? '正在上傳……' : '上傳到 Google Drive'}
+            </button>
+          </fieldset>
+
+          {state.message && (
+            <div role="status" aria-live="polite" className={'p-3 rounded-xl text-sm font-bold border break-words ' + statusStyle}
+              data-testid="preview-upload-status">{state.message}</div>
+          )}
+
+          {designUrl && (
+            <div className="space-y-2" data-testid="preview-design-image">
+              <p className="text-xs font-bold text-slate-600">本次設計圖（包含全部橫放和全部直放）：</p>
+              <img src={designUrl} alt="預習任務一設計圖" className="w-full rounded-xl border border-slate-200" />
+            </div>
+          )}
+        </section>
+      );
+    }
+
+    // 預習連結專用：只有任務一，不提供前往其他畫面的入口
+    function PreviewActivity() {
+      const [dir, setDir] = useState('H');
+      const [horizontal, setHorizontal] = useState([]);
+      const [vertical, setVertical] = useState([]);
+      return (
+        <div className="min-h-screen bg-slate-100 text-slate-800 pb-16" data-testid="preview-activity">
+          <header className="bg-gradient-to-r from-emerald-700 to-teal-700 text-white px-4 py-4 shadow-lg">
+            <div className="max-w-6xl mx-auto">
+              <h1 className="text-lg sm:text-xl font-black tracking-wide">太陽能板密鋪建模 · 預習</h1>
+              <p className="text-white text-xs mt-1 font-bold" data-testid="activity-group">五年級｜增潤一組（愛班）｜預習任務一</p>
+            </div>
+          </header>
+          <main className="max-w-6xl mx-auto px-3 sm:px-4 mt-4 space-y-4">
+            <div className="bg-white rounded-2xl border border-slate-200 p-4 shadow-sm space-y-3" data-testid="preview-task1">
+              <h2 className="text-sm font-black text-slate-800">任務一：空地長 12 米、闊 6 米，太陽能板長 3 米、闊 2 米</h2>
+              <p className="text-xs text-slate-600">工人們正在爭論：究竟是全部橫放好，還是全部直放好？請分別畫出全部橫放和全部直放的設計。</p>
+              <div className="flex gap-2">
+                <button type="button" data-testid="preview-dir-h" onClick={() => setDir('H')}
+                  className={'px-4 py-2 rounded-xl text-xs font-black ' + (dir === 'H' ? 'bg-blue-600 text-white' : 'bg-blue-50 text-blue-800')}>全部橫放</button>
+                <button type="button" data-testid="preview-dir-v" onClick={() => setDir('V')}
+                  className={'px-4 py-2 rounded-xl text-xs font-black ' + (dir === 'V' ? 'bg-teal-600 text-white' : 'bg-teal-50 text-teal-800')}>全部直放</button>
+              </div>
+              {dir === 'H'
+                ? <SimpleRoof cols={12} rows={6} tiles={horizontal} setTiles={setHorizontal} lockOrientation="H" testid="preview-roof-h" />
+                : <SimpleRoof cols={12} rows={6} tiles={vertical} setTiles={setVertical} lockOrientation="V" testid="preview-roof-v" />}
+              <p className="text-xs text-slate-600" data-testid="preview-counts">全部橫放已放 {horizontal.length} 塊；全部直放已放 {vertical.length} 塊。</p>
+            </div>
+            <PreviewUpload horizontal={horizontal} vertical={vertical} />
+          </main>
+          <footer className="text-center text-[10px] text-slate-400 mt-8 px-4">真鐸學校數學建模</footer>
+        </div>
+      );
+    }
+
+    function TeacherPreviewLink() {
+      const url = getPreviewUrl();
+      const [copied, setCopied] = useState('');
+      const inputRef = useRef(null);
+      const copy = async () => {
+        try {
+          await navigator.clipboard.writeText(url);
+          setCopied('已複製預習連結。');
+        } catch (e) {
+          if (inputRef.current) {
+            inputRef.current.focus();
+            inputRef.current.select();
+          }
+          let ok = false;
+          try { ok = document.execCommand('copy'); } catch (err) { ok = false; }
+          setCopied(ok ? '已複製預習連結。' : '請手動複製上面已選取的連結。');
+        }
+      };
+      return (
+        <div className="bg-white rounded-2xl border border-slate-200 p-5 shadow-sm space-y-3" data-testid="teacher-preview">
+          <h2 className="font-black">增潤一組（愛班）預習連結</h2>
+          <p className="text-sm leading-relaxed">預習時把這條連結發給增潤一組。同學只會看到任務一：12 米 × 6 米，全部橫放或全部直放。上課請使用原本的連結（不加 ?mode=preview）。</p>
+          <input ref={inputRef} type="text" readOnly value={url} onFocus={e => e.target.select()}
+            aria-label="增潤一組預習連結" data-testid="teacher-preview-url"
+            className="w-full rounded-xl border border-slate-200 px-3 py-2 text-xs text-slate-700 bg-slate-50" />
+          <div className="flex flex-wrap items-center gap-2">
+            <button type="button" onClick={copy} data-testid="btn-copy-preview"
+              className="bg-emerald-600 hover:bg-emerald-700 text-white font-black py-2 px-4 rounded-xl text-sm">複製預習連結</button>
+            <a href={url} target="_blank" rel="noopener noreferrer" data-testid="teacher-preview-link"
+              className="bg-slate-100 text-slate-800 font-black py-2 px-4 rounded-xl text-sm">開啟預習連結</a>
+            {copied && <span className="text-xs text-slate-600" role="status">{copied}</span>}
+          </div>
+          <p className="text-[11px] text-slate-500">預習連結會按目前網址自動產生。請只把預習連結發給要做預習的同學。</p>
+        </div>
+      );
+    }
+
+    function App() {
+      // stage: 'ideal' = 任務二理想密鋪；'model' = 加入通道與限制卡
+      const [stage, setStage] = useState('ideal');
+      const [tool, setTool] = useState('panel'); // 'panel' | 'channel' | 'erase'
+      const [orientation, setOrientation] = useState('H');
+      const [placedTiles, setPlacedTiles] = useState([]);
+      const [channelCells, setChannelCells] = useState([]); // [{x,y}]
+      const [selectedCard, setSelectedCard] = useState(null);
+      const [studentClass, setStudentClass] = useState('五愛');
+      const [studentNumber, setStudentNumber] = useState('');
+      const [cellPx, setCellPx] = useState(32);
+      const [diagnosticMsg, setDiagnosticMsg] = useState({
+        type: 'info',
+        text: '本課由任務二開始：天台 25 米 × 6 米，太陽能板 3 米 × 2 米。請先完成理想密鋪。',
+      });
+      const [isGeneratingImg, setIsGeneratingImg] = useState(false);
+      const [previewImgUrl, setPreviewImgUrl] = useState(null);
+      const [uploadState, setUploadState] = useState({ status: 'idle', message: '' });
+      const [startInfo, setStartInfo] = useState(null);
+      const isVisitor = !!startInfo && startInfo.level === 'visitor';
+      const [v1Dir, setV1Dir] = useState('H');
+      const [v1H, setV1H] = useState([]);
+      const [v1V, setV1V] = useState([]);
+      const gridScrollRef = useRef(null);
+
+      useEffect(() => {
+        const el = gridScrollRef.current;
+        const preferred = 32;
+        const minCell = 24;
+        const maxCell = 40;
+        const update = () => {
+          const padX = el ? (() => {
+            const style = window.getComputedStyle(el);
+            return (parseFloat(style.paddingLeft) || 0) + (parseFloat(style.paddingRight) || 0);
+          })() : 32;
+          const inner = el ? el.clientWidth - padX : 0;
+          const avail = Math.max(0, inner - 68);
+          const fitCell = avail > 0 ? Math.floor(avail / COLS) : preferred;
+          let cell = preferred;
+          if (fitCell >= preferred) cell = Math.min(fitCell, maxCell);
+          else cell = Math.max(minCell, Math.min(preferred, fitCell || preferred));
+          setCellPx(cell);
+        };
+        update();
+        if (!el || typeof ResizeObserver === 'undefined') return;
+        const ro = new ResizeObserver(update);
+        ro.observe(el);
+        return () => ro.disconnect();
+      }, [stage]);
+
+      useEffect(() => {
+        if (stage === 'task1') {
+          setDiagnosticMsg({ type: 'info', text: '任務一：空地長 12 米、闊 6 米。請分別畫出全部橫放和全部直放的設計。' });
+        } else if (stage === 'ideal') {
+          setTool('panel');
+          setSelectedCard(null);
+          setChannelCells([]);
+          setDiagnosticMsg({
+            type: 'info',
+            text: '任務二：理想密鋪。先研究沒有其他限制的情況，可用橫放與直放混合。',
+          });
+        } else {
+          setDiagnosticMsg({
+            type: 'info',
+            text: '建立數學模型：加入 1 米闊維修通道，並只選一張限制卡。卡面只描述情景，不指定通道位置。',
+          });
+        }
+      }, [stage]);
+
+      const getActiveDimensions = () =>
+        orientation === 'H' ? { w: PANEL.w, h: PANEL.h } : { w: PANEL.h, h: PANEL.w };
+
+      const channelKeySet = useMemo(() => {
+        const s = new Set();
+        channelCells.forEach(c => s.add(c.x + '-' + c.y));
+        return s;
+      }, [channelCells]);
+
+      const isChannel = (x, y) => channelKeySet.has(x + '-' + y);
+
+      const checkPlacementValid = (x, y, w, h) => {
+        if (x < 0 || y < 0 || x + w > COLS || y + h > ROWS) return false;
+        for (let r = y; r < y + h; r++) {
+          for (let c = x; c < x + w; c++) {
+            if (isChannel(c, r)) return false;
+          }
+        }
+        for (const tile of placedTiles) {
+          const overlap = !(x + w <= tile.x || x >= tile.x + tile.w || y + h <= tile.y || y >= tile.y + tile.h);
+          if (overlap) return false;
+        }
+        return true;
+      };
+
+      const handleCellClick = (x, y) => {
+        if (tool === 'erase') {
+          const tile = placedTiles.find(t => x >= t.x && x < t.x + t.w && y >= t.y && y < t.y + t.h);
+          if (tile) {
+            setPlacedTiles(prev => prev.filter(t => t.id !== tile.id));
+            setDiagnosticMsg({ type: 'info', text: '已回收一塊太陽能板。' });
+            return;
+          }
+          if (isChannel(x, y)) {
+            setChannelCells(prev => prev.filter(c => !(c.x === x && c.y === y)));
+            setDiagnosticMsg({ type: 'info', text: '已清除一格維修通道。' });
+          }
+          return;
+        }
+
+        if (tool === 'channel') {
+          if (stage !== 'model') {
+            setDiagnosticMsg({ type: 'error', text: '請先進入「加入限制與通道」階段，才可以設置維修通道。' });
+            return;
+          }
+          const onTile = placedTiles.find(t => x >= t.x && x < t.x + t.w && y >= t.y && y < t.y + t.h);
+          if (onTile) {
+            setDiagnosticMsg({ type: 'error', text: '此格已有太陽能板，請先回收太陽能板，才可改為通道。' });
+            return;
+          }
+          if (isChannel(x, y)) {
+            setChannelCells(prev => prev.filter(c => !(c.x === x && c.y === y)));
+            setDiagnosticMsg({ type: 'info', text: '已清除一格維修通道。' });
+          } else {
+            setChannelCells(prev => [...prev, { x, y }]);
+            setDiagnosticMsg({ type: 'success', text: '已設置 1 米 × 1 米維修通道格。通道可橫向，也可由上而下縱向設置。' });
+          }
+          return;
+        }
+
+        // panel tool
+        const clickedTile = placedTiles.find(t => x >= t.x && x < t.x + t.w && y >= t.y && y < t.y + t.h);
+        if (clickedTile) {
+          setPlacedTiles(prev => prev.filter(t => t.id !== clickedTile.id));
+          setDiagnosticMsg({
+            type: 'info',
+            text: `已回收一塊${clickedTile.orientation === 'H' ? '橫向' : '直向'}太陽能板。`,
+          });
+          return;
+        }
+        if (isChannel(x, y)) {
+          setDiagnosticMsg({ type: 'error', text: '此格已預留為維修通道，不可鋪設太陽能板。' });
+          return;
+        }
+        const { w, h } = getActiveDimensions();
+        if (checkPlacementValid(x, y, w, h)) {
+          setPlacedTiles(prev => [...prev, {
+            id: 'tile-' + Date.now() + '-' + Math.random().toString(36).slice(2, 7),
+            x, y, w, h, orientation,
+          }]);
+          setDiagnosticMsg({
+            type: 'success',
+            text: `成功放置一塊${orientation === 'H' ? '橫向（3×2 米）' : '直向（2×3 米）'}太陽能板。`,
+          });
+        } else {
+          const oob = x + w > COLS || y + h > ROWS;
+          setDiagnosticMsg({
+            type: 'error',
+            text: oob
+              ? `剩餘空間不足，未能放置${orientation === 'H' ? '橫向' : '直向'}太陽能板。`
+              : '此位置會與現有太陽能板或通道重疊。',
+          });
+        }
+      };
+
+      const handleClear = () => {
+        setPlacedTiles([]);
+        setChannelCells([]);
+        setUploadState({ status: 'idle', message: '' });
+        setDiagnosticMsg({ type: 'info', text: '已清空天台。' });
+      };
+
+      const handleUndo = () => {
+        if (tool === 'channel' && channelCells.length) {
+          setChannelCells(prev => prev.slice(0, -1));
+          setDiagnosticMsg({ type: 'info', text: '已復原上一格通道。' });
+          return;
+        }
+        if (placedTiles.length) {
+          setPlacedTiles(prev => prev.slice(0, -1));
+          setDiagnosticMsg({ type: 'info', text: '已復原上一塊太陽能板。' });
+        }
+      };
+
+      const coveredCells = useMemo(() => {
+        const s = new Set();
+        placedTiles.forEach(tile => {
+          for (let r = tile.y; r < tile.y + tile.h; r++) {
+            for (let c = tile.x; c < tile.x + tile.w; c++) s.add(r + '-' + c);
+          }
+        });
+        return s;
+      }, [placedTiles]);
+
+      const totalArea = COLS * ROWS;
+      const channelArea = channelCells.length;
+      const panelArea = coveredCells.size;
+      const freeArea = totalArea - channelArea;
+      // 理想密鋪階段：覆蓋率相對全天台；建模階段：相對「非通道」可用面積，避免因通道而誤判為擺錯
+      const coverageBase = stage === 'model' ? Math.max(1, freeArea) : totalArea;
+      const coveragePercent = Math.min(100, Math.round((panelArea / coverageBase) * 100));
+
+      const isAdjacentToChannel = (tile) => {
+        if (channelCells.length === 0) return false;
+        for (let r = tile.y; r < tile.y + tile.h; r++) {
+          for (let c = tile.x; c < tile.x + tile.w; c++) {
+            const neighbors = [[c-1,r],[c+1,r],[c,r-1],[c,r+1]];
+            for (const [nx, ny] of neighbors) {
+              if (nx >= 0 && ny >= 0 && nx < COLS && ny < ROWS && isChannel(nx, ny)) return true;
+            }
+          }
+        }
+        return false;
+      };
+
+      const adjacentCount = placedTiles.filter(isAdjacentToChannel).length;
+      const actualHCount = placedTiles.filter(t => t.orientation === 'H').length;
+      const actualVCount = placedTiles.filter(t => t.orientation === 'V').length;
+
+      const boardWidth = cellPx * COLS;
+      const boardHeight = cellPx * ROWS;
+
+      const ensureIdentity = () => {
+        if (!studentClass || !studentNumber) {
+          setDiagnosticMsg({ type: 'error', text: '請先選擇班別和學號。' });
+          return false;
+        }
+        if (stage === 'model' && !selectedCard) {
+          setDiagnosticMsg({ type: 'error', text: '請先選擇一張限制卡。' });
+          return false;
+        }
+        return true;
+      };
+
+      const buildDesignCanvas = () => {
+        const scale = 28;
+        const pad = 24;
+        const headerH = 150;
+        const footerH = 90;
+        const acBand = (stage === 'model' && selectedCard === 3) ? 38 : 0;
+        const width = pad * 2 + COLS * scale;
+        const height = headerH + acBand + ROWS * scale + footerH + pad;
+        const canvas = document.createElement('canvas');
+        canvas.width = width;
+        canvas.height = height;
+        const ctx = canvas.getContext('2d');
+
+        ctx.fillStyle = '#ffffff';
+        ctx.fillRect(0, 0, width, height);
+
+        ctx.fillStyle = '#0f172a';
+        ctx.font = 'bold 22px sans-serif';
+        ctx.fillText('真鐸學校 · 太陽能板密鋪建模成果卡', pad, 36);
+
+        ctx.font = '14px sans-serif';
+        ctx.fillStyle = '#334155';
+        const stageLabel = stage === 'ideal' ? '任務二：理想密鋪' : '建模：維修通道與限制卡';
+        const cardLabel = selectedCard ? CARDS[selectedCard].title + '｜' + CARDS[selectedCard].text : '尚未選卡（理想密鋪）';
+        ctx.fillText(`班別：${studentClass}　　學號：${studentNumber}　　階段：${stageLabel}`, pad, 64);
+        ctx.fillText(`天台 25 米 × 6 米｜太陽能板 3 米 × 2 米｜1 米通道`, pad, 86);
+        // wrap card text
+        const maxW = width - pad * 2;
+        let line = '限制：' + cardLabel;
+        if (ctx.measureText(line).width > maxW) {
+          ctx.fillText('限制：' + (selectedCard ? CARDS[selectedCard].title : '—'), pad, 108);
+          ctx.fillText(selectedCard ? CARDS[selectedCard].text : '', pad, 128);
+        } else {
+          ctx.fillText(line, pad, 108);
+        }
+
+        const ox = pad;
+        const oy = headerH + acBand;
+
+        // roof background
+        ctx.fillStyle = '#e2e8f0';
+        ctx.fillRect(ox, oy, COLS * scale, ROWS * scale);
+        ctx.strokeStyle = '#1e293b';
+        ctx.lineWidth = 3;
+        ctx.strokeRect(ox, oy, COLS * scale, ROWS * scale);
+
+        // grid
+        ctx.strokeStyle = '#cbd5e1';
+        ctx.lineWidth = 1;
+        for (let c = 1; c < COLS; c++) {
+          ctx.beginPath();
+          ctx.moveTo(ox + c * scale, oy);
+          ctx.lineTo(ox + c * scale, oy + ROWS * scale);
+          ctx.stroke();
+        }
+        for (let r = 1; r < ROWS; r++) {
+          ctx.beginPath();
+          ctx.moveTo(ox, oy + r * scale);
+          ctx.lineTo(ox + COLS * scale, oy + r * scale);
+          ctx.stroke();
+        }
+
+        // channels
+        channelCells.forEach(cell => {
+          ctx.fillStyle = '#fbbf24';
+          ctx.fillRect(ox + cell.x * scale + 1, oy + cell.y * scale + 1, scale - 2, scale - 2);
+          ctx.strokeStyle = '#b45309';
+          ctx.strokeRect(ox + cell.x * scale + 1, oy + cell.y * scale + 1, scale - 2, scale - 2);
+        });
+
+        // panels
+        placedTiles.forEach(tile => {
+          drawSolarPanel(ctx, ox + tile.x * scale + 1, oy + tile.y * scale + 1, tile.w * scale - 2, tile.h * scale - 2, tile.orientation);
+        });
+
+        // drains / ACs markers (scenario only)
+        if (selectedCard === 2) {
+          DRAINS.forEach((d, i) => {
+            const cx = ox + d.x * scale + scale / 2;
+            const cy = oy + d.y * scale + scale / 2;
+            ctx.fillStyle = '#bfdbfe';
+            ctx.strokeStyle = '#1d4ed8';
+            ctx.lineWidth = 2;
+            ctx.beginPath();
+            ctx.rect(ox + d.x * scale + 3, oy + d.y * scale + 3, scale - 6, scale - 6);
+            ctx.fill();
+            ctx.stroke();
+            ctx.fillStyle = '#1e3a8a';
+            ctx.font = 'bold 10px sans-serif';
+            ctx.textAlign = 'center';
+            ctx.fillText('去水' + (i + 1), cx, cy + 3);
+            ctx.textAlign = 'left';
+          });
+        }
+        if (stage === 'model' && selectedCard === 3) {
+          const gap = 8;
+          const boxW = (COLS * scale - gap * 5) / 6;
+          const boxH = 26;
+          const top = oy - boxH - 6;
+          for (let i = 0; i < 6; i++) {
+            const x = ox + i * (boxW + gap);
+            ctx.fillStyle = '#ffe4e6';
+            ctx.strokeStyle = '#be123c';
+            ctx.lineWidth = 2;
+            ctx.fillRect(x, top, boxW, boxH);
+            ctx.strokeRect(x, top, boxW, boxH);
+            ctx.fillStyle = '#9f1239';
+            ctx.font = 'bold 12px sans-serif';
+            ctx.textAlign = 'center';
+            ctx.fillText('冷氣機', x + boxW / 2, top + 17);
+            ctx.textAlign = 'left';
+          }
+        }
+
+        const fy = oy + ROWS * scale + 28;
+        ctx.fillStyle = '#334155';
+        ctx.font = '13px sans-serif';
+        ctx.fillText(
+          `太陽能板：${placedTiles.length} 塊（橫 ${actualHCount}／直 ${actualVCount}）｜通道格：${channelArea}｜與通道相鄰：${adjacentCount} 塊`,
+          pad, fy
+        );
+        ctx.fillText(
+          stage === 'model'
+            ? `可用面積覆蓋率：${coveragePercent}%（通道預留不計入須鋪滿面積；非 100% 不代表擺錯）`
+            : `天台覆蓋率：${coveragePercent}%`,
+          pad, fy + 22
+        );
+        ctx.fillStyle = '#64748b';
+        ctx.font = '11px sans-serif';
+        ctx.fillText('深藍：太陽能板（橫向 3×2／直向 2×3）　黃色：維修通道', pad, fy + 46);
+
+        return canvas;
+      };
+
+      const fileBaseName = () => {
+        const cardPart = selectedCard ? `卡${selectedCard}` : '理想密鋪';
+        const stagePart = stage === 'ideal' ? '任務二' : '建模';
+        return `太陽能板密鋪_${studentClass}_${studentNumber}號_${stagePart}_${cardPart}`;
+      };
+
+      const handleGenerateCard = async () => {
+        if (!ensureIdentity()) return;
+        setIsGeneratingImg(true);
+        try {
+          const canvas = buildDesignCanvas();
+          const url = canvas.toDataURL('image/png');
+          setPreviewImgUrl(url);
+          setDiagnosticMsg({ type: 'success', text: '已產生設計圖卡片。可長按或右鍵儲存，暫時未上傳。' });
+        } catch (e) {
+          setDiagnosticMsg({ type: 'error', text: '產生設計圖失敗：' + (e.message || e) });
+        } finally {
+          setIsGeneratingImg(false);
+        }
+      };
+
+      const handleUploadToDrive = async () => {
+        if (!ensureIdentity()) return;
+        if (!UPLOAD_ENDPOINT) {
+          setUploadState({
+            status: 'blocked',
+            message: '上傳尚未接通，作品未能上傳。',
+          });
+          setDiagnosticMsg({
+            type: 'error',
+            text: '上傳尚未接通，作品未能上傳。可先按「產生設計圖卡片」儲存作品。',
+          });
+          return;
+        }
+        setUploadState({ status: 'uploading', message: '正在上傳設計圖……' });
+        try {
+          const canvas = buildDesignCanvas();
+          const dataUrl = canvas.toDataURL('image/png');
+          const base64 = dataUrl.split(',')[1];
+          const filename = fileBaseName() + '.png';
+          const res = await fetch(UPLOAD_ENDPOINT, {
+            method: 'POST',
+            // 使用純文字傳送 JSON，避免 Apps Script 不支援的跨來源預檢請求。
+            headers: { 'Content-Type': 'text/plain;charset=UTF-8' },
+            body: JSON.stringify({
+              filename,
+              mimeType: 'image/png',
+              base64,
+              studentClass,
+              studentNumber,
+              stage,
+              card: selectedCard,
+              folderId: DRIVE_FOLDER_ID,
+            }),
+          });
+          if (!res.ok) throw new Error('伺服器回應 ' + res.status);
+          const data = await res.json().catch(() => null);
+          if (!data || data.ok !== true) throw new Error((data && data.error) || '未能確認檔案已存入 Google Drive');
+          setPreviewImgUrl(dataUrl);
+          setUploadState({ status: 'success', message: '已上傳到 Google Drive。老師可於指定資料夾即時播放。' });
+          setDiagnosticMsg({ type: 'success', text: '設計圖已上傳到 Google Drive。' });
+        } catch (e) {
+          setUploadState({ status: 'error', message: '上傳失敗，作品未能上傳。請稍後再試或聯絡老師。' });
+          setDiagnosticMsg({ type: 'error', text: '上傳失敗。請改用「產生設計圖卡片」後備繳交。' });
+        }
+      };
+
+      const selectCard = (id) => {
+        setSelectedCard(id);
+        setDiagnosticMsg({
+          type: 'info',
+          text: `已選${CARDS[id].title}。請自行決定通道位置，並鋪設太陽能板。`,
+        });
+      };
+
+      if (!startInfo) {
+        return <StartScreen onStart={(info) => {
+          setStudentClass(GRADE_LABELS[info.grade - 1] + info.cls);
+          setStudentNumber(info.num);
+          setStage('ideal');
+          setStartInfo(info);
+        }} onGuest={() => {
+          setStage('task1');
+          setStartInfo({ level: 'visitor', groupLabel: '訪客模式' });
+        }} onTeacher={() => setStartInfo({ level: 'teacher' })} />;
+      }
+      if (startInfo.level === 'teacher') {
+        return <TeacherPlatform onBack={() => setStartInfo(null)} />;
+      }
+      if (startInfo.level !== 'advanced' && startInfo.level !== 'visitor') {
+        return <ModelingActivity info={startInfo} onBack={() => setStartInfo(null)} />;
+      }
+
+      return (
+        <div className="min-h-screen bg-slate-100 text-slate-800 pb-16">
+          <header className="bg-gradient-to-r from-emerald-700 to-teal-700 text-white px-4 py-4 shadow-lg">
+            <div className="max-w-6xl mx-auto flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+              <div>
+                <h1 className="text-lg sm:text-xl font-black tracking-wide">太陽能板密鋪建模工作坊</h1>
+                <p className="text-emerald-100 text-xs mt-1">{isVisitor ? '任務一 → 任務二理想密鋪 → 維修通道與限制卡｜畢業禮展示' : '任務二理想密鋪 → 維修通道與限制卡'}</p>
+                <p className="text-white text-xs mt-1 font-bold" data-testid="activity-group">{isVisitor ? '訪客模式｜整個數學活動（任務一、任務二、維修通道與限制卡）' : startInfo.groupLabel + '｜進階版'}</p>
+              </div>
+              <div className="flex flex-wrap items-center gap-2 bg-white/10 rounded-2xl p-2">
+                <button type="button" data-testid="btn-back-start" onClick={() => setStartInfo(null)} className="bg-white text-emerald-800 rounded-xl px-2 py-1.5 text-xs font-black">返回開始介面</button>
+                {!isVisitor && (
+                <span className="bg-white/15 rounded-xl px-3 py-1.5 text-xs font-bold" data-testid="activity-identity">
+                  班別：{GRADE_LABELS[startInfo.grade - 1] + startInfo.cls}班　學號：{startInfo.num}
+                </span>
+                )}
+              </div>
+            </div>
+          </header>
+
+          <main className="max-w-6xl mx-auto px-3 sm:px-4 mt-4 space-y-4">
+            {/* 階段切換 */}
+            <div className="bg-white rounded-2xl border border-slate-200 p-3 shadow-sm flex flex-wrap gap-2">
+              {isVisitor && (
+                <button
+                  data-testid="stage-task1"
+                  onClick={() => setStage('task1')}
+                  className={'px-4 py-2.5 rounded-xl text-xs font-black transition-all ' + (
+                    stage === 'task1' ? 'bg-blue-600 text-white shadow' : 'bg-slate-100 text-slate-600 hover:bg-slate-200'
+                  )}
+                >
+                  1. 任務一｜12 米 × 6 米
+                </button>
+              )}
+              <button
+                data-testid="stage-ideal"
+                onClick={() => setStage('ideal')}
+                className={`px-4 py-2.5 rounded-xl text-xs font-black transition-all ${
+                  stage === 'ideal' ? 'bg-emerald-600 text-white shadow' : 'bg-slate-100 text-slate-600 hover:bg-slate-200'
+                }`}
+              >
+                {isVisitor ? '2. 任務二｜理想密鋪' : '1. 任務二｜理想密鋪'}
+              </button>
+              <button
+                data-testid="stage-model"
+                onClick={() => setStage('model')}
+                className={`px-4 py-2.5 rounded-xl text-xs font-black transition-all ${
+                  stage === 'model' ? 'bg-amber-500 text-white shadow' : 'bg-slate-100 text-slate-600 hover:bg-slate-200'
+                }`}
+              >
+                {isVisitor ? '3. 加入限制與 1 米通道' : '2. 加入限制與 1 米通道'}
+              </button>
+              <p className="text-[11px] text-slate-500 self-center ml-1">
+                {isVisitor
+                  ? '訪客模式：可依次查看任務一、任務二，以及維修通道與限制卡。通道可橫向，亦可由上而下縱向設置。'
+                  : '預習時，增潤一組可用預習連結在 App 內做任務一。上課由任務二開始。通道可橫向，亦可由上而下縱向設置。'}
+              </p>
+            </div>
+
+            {isVisitor && stage === 'task1' && (
+              <div className="bg-white rounded-2xl border border-slate-200 p-4 shadow-sm space-y-3" data-testid="visitor-task1">
+                <h2 className="text-sm font-black text-slate-800">任務一：空地長 12 米、闊 6 米，太陽能板長 3 米、闊 2 米</h2>
+                <p className="text-xs text-slate-600">工人們正在爭論：究竟是全部橫放好，還是全部直放好？請分別畫出全部橫放和全部直放的設計。</p>
+                <div className="flex gap-2">
+                  <button type="button" data-testid="visitor-dir-h" onClick={() => setV1Dir('H')}
+                    className={'px-4 py-2 rounded-xl text-xs font-black ' + (v1Dir === 'H' ? 'bg-blue-600 text-white' : 'bg-blue-50 text-blue-800')}>全部橫放</button>
+                  <button type="button" data-testid="visitor-dir-v" onClick={() => setV1Dir('V')}
+                    className={'px-4 py-2 rounded-xl text-xs font-black ' + (v1Dir === 'V' ? 'bg-teal-600 text-white' : 'bg-teal-50 text-teal-800')}>全部直放</button>
+                </div>
+                {v1Dir === 'H'
+                  ? <SimpleRoof cols={12} rows={6} tiles={v1H} setTiles={setV1H} lockOrientation="H" testid="visitor-roof-h" />
+                  : <SimpleRoof cols={12} rows={6} tiles={v1V} setTiles={setV1V} lockOrientation="V" testid="visitor-roof-v" />}
+                <p className="text-xs text-slate-600">全部橫放已放 {v1H.length} 塊；全部直放已放 {v1V.length} 塊。</p>
+              </div>
+            )}
+
+            {/* 限制卡 */}
+            {stage === 'model' && (
+              <div className="bg-white rounded-2xl border border-slate-200 p-4 shadow-sm space-y-3" data-testid="restriction-cards">
+                <h2 className="text-sm font-black text-slate-800">每組只選一張限制卡（卡面只寫情景，不寫通道位置）</h2>
+                <div className="grid sm:grid-cols-3 gap-3">
+                  {[1, 2, 3].map(id => (
+                    <button
+                      key={id}
+                      data-testid={`card-${id}`}
+                      onClick={() => selectCard(id)}
+                      className={`text-left rounded-2xl border-2 p-3 transition-all ${
+                        selectedCard === id
+                          ? 'border-amber-500 bg-amber-50 shadow'
+                          : 'border-slate-200 hover:border-slate-300 bg-slate-50'
+                      }`}
+                    >
+                      <div className="text-xs font-black text-amber-700 mb-1">{CARDS[id].title}</div>
+                      <p className="text-[11px] leading-relaxed text-slate-700">{CARDS[id].text}</p>
+                      {id === 2 && (
+                        <p className="text-[10px] text-blue-700 mt-2 font-bold">圖上會標出大約三個 1×1 米去水口</p>
+                      )}
+                      {id === 3 && (
+                        <p className="text-[10px] text-rose-700 mt-2 font-bold">圖上會沿上方標出六部冷氣機</p>
+                      )}
+                    </button>
+                  ))}
+                </div>
+              </div>
+            )}
+
+            {!(isVisitor && stage === 'task1') && (<>
+            {/* 工具列 */}
+            <div className="bg-white rounded-2xl border border-slate-200 p-3 shadow-sm flex flex-wrap gap-2 items-center">
+              <button
+                data-testid="tool-panel-h"
+                onClick={() => { setTool('panel'); setOrientation('H'); }}
+                className={`px-3 py-2 rounded-xl text-xs font-bold ${tool==='panel' && orientation==='H' ? 'bg-blue-600 text-white' : 'bg-blue-50 text-blue-800'}`}
+              >橫向太陽能板 3×2</button>
+              <button
+                data-testid="tool-panel-v"
+                onClick={() => { setTool('panel'); setOrientation('V'); }}
+                className={`px-3 py-2 rounded-xl text-xs font-bold ${tool==='panel' && orientation==='V' ? 'bg-teal-600 text-white' : 'bg-teal-50 text-teal-800'}`}
+              >直向太陽能板 2×3</button>
+              <button
+                data-testid="tool-channel"
+                onClick={() => setTool('channel')}
+                disabled={stage !== 'model'}
+                className={`px-3 py-2 rounded-xl text-xs font-bold ${
+                  tool==='channel' ? 'bg-amber-500 text-white' : 'bg-amber-50 text-amber-900'
+                } disabled:opacity-40`}
+              >維修通道（1 米格）</button>
+              <button
+                data-testid="tool-erase"
+                onClick={() => setTool('erase')}
+                className={`px-3 py-2 rounded-xl text-xs font-bold ${tool==='erase' ? 'bg-slate-700 text-white' : 'bg-slate-100 text-slate-700'}`}
+              >擦除</button>
+              <button onClick={() => setOrientation(o => o === 'H' ? 'V' : 'H')} className="p-2 bg-emerald-500 text-white rounded-xl" title="旋轉擺向">
+                <RotateCw className="w-4 h-4" />
+              </button>
+              <button onClick={handleUndo} className="px-3 py-2 rounded-xl text-xs font-bold bg-slate-100">復原</button>
+              <button onClick={handleClear} className="px-3 py-2 rounded-xl text-xs font-bold bg-rose-50 text-rose-700">清空</button>
+            </div>
+
+            {/* 統計 */}
+            <div className="grid grid-cols-2 sm:grid-cols-4 gap-2">
+              <div className="bg-white rounded-2xl border p-3 shadow-sm">
+                <div className="text-[10px] text-slate-500 font-bold">太陽能板</div>
+                <div className="text-xl font-black text-emerald-700" data-testid="stat-panels">{placedTiles.length}</div>
+              </div>
+              <div className="bg-white rounded-2xl border p-3 shadow-sm">
+                <div className="text-[10px] text-slate-500 font-bold">{stage==='model' ? '可用面積覆蓋率' : '天台覆蓋率'}</div>
+                <div className="text-xl font-black text-slate-800" data-testid="stat-coverage">{coveragePercent}%</div>
+              </div>
+              <div className="bg-white rounded-2xl border p-3 shadow-sm">
+                <div className="text-[10px] text-slate-500 font-bold">通道格</div>
+                <div className="text-xl font-black text-amber-600" data-testid="stat-channel">{channelArea}</div>
+              </div>
+              <div className="bg-white rounded-2xl border p-3 shadow-sm">
+                <div className="text-[10px] text-slate-500 font-bold">與通道相鄰</div>
+                <div className="text-xl font-black text-blue-700" data-testid="stat-adjacent">{adjacentCount}</div>
+              </div>
+            </div>
+            {stage === 'model' && (
+              <p className="text-[11px] text-slate-600 bg-amber-50 border border-amber-200 rounded-xl px-3 py-2">
+                通道預留後，覆蓋率未達 100% 不代表擺錯。請檢查是否符合所選限制卡，以及有多少塊太陽能板與通道相鄰。
+              </p>
+            )}
+
+            {/* 天台 */}
+            <div className="bg-white rounded-3xl border border-slate-200 p-4 shadow-sm">
+              <div className="flex justify-between items-center mb-3">
+                <h3 className="font-extrabold text-slate-800 text-sm flex items-center gap-2">
+                  <span className="w-2.5 h-2.5 rounded-full bg-emerald-500 animate-pulse"></span>
+                  學校天台平面圖（25 米 × 6 米）
+                </h3>
+                <div className="text-[10px] font-bold text-slate-500">通道可橫向或縱向</div>
+              </div>
+
+              <div ref={gridScrollRef} className="relative w-full bg-slate-200/80 p-4 rounded-3xl border-2 border-slate-300 overflow-x-auto shadow-inner">
+                <div className="flex justify-center" style={{ minWidth: '100%', width: 'max-content' }}>
+                  <div className="flex flex-col items-stretch">
+                    <div className="flex justify-center items-center mb-2.5" style={{ width: `${boardWidth}px`, marginLeft: '68px' }}>
+                      <span className="text-sm bg-white px-6 py-1.5 rounded-full text-emerald-800 font-black border-2 border-emerald-500 shadow-sm">
+                        ⟵ 總長度：{COLS} 米 ⟶
+                      </span>
+                    </div>
+                    {stage === 'model' && selectedCard === 3 && (
+                      <div
+                        className="flex items-stretch mb-1.5"
+                        style={{ width: `${boardWidth}px`, marginLeft: '68px' }}
+                        data-testid="ac-strip"
+                      >
+                        {ACS.map((a, i) => (
+                          <div
+                            key={`ac-${i}`}
+                            data-testid={`ac-${i + 1}`}
+                            className="flex-1 px-1"
+                          >
+                            <div className="h-7 rounded-md bg-rose-100 border-2 border-rose-700 text-[11px] font-black text-rose-900 flex items-center justify-center shadow-sm">
+                              冷氣機
+                            </div>
+                          </div>
+                        ))}
+                      </div>
+                    )}
+                    <div className="flex items-center gap-3 justify-center">
+                      <div className="flex flex-col items-center justify-center py-4 px-2.5 bg-white rounded-full border-2 border-emerald-500 text-emerald-800 font-black shadow-sm shrink-0 gap-1 leading-tight">
+                        <span className="text-xs">▲</span>
+                        <span className="text-xs">總闊</span>
+                        <span className="text-base text-emerald-600 font-mono">{ROWS}</span>
+                        <span className="text-xs">米</span>
+                        <span className="text-xs">▼</span>
+                      </div>
+                      <div
+                        className="relative bg-slate-400 rounded-xl overflow-hidden shadow-2xl border-4 border-slate-800 shrink-0"
+                        style={{ width: `${boardWidth}px`, height: `${boardHeight}px` }}
+                        data-testid="roof-grid"
+                      >
+                        <div
+                          className="absolute inset-0 grid gap-[1.5px] bg-slate-400"
+                          style={{ gridTemplateColumns: `repeat(${COLS}, 1fr)`, gridTemplateRows: `repeat(${ROWS}, 1fr)` }}
+                        >
+                          {Array.from({ length: ROWS }).map((_, rIdx) => (
+                            Array.from({ length: COLS }).map((_, cIdx) => (
+                              <button
+                                key={`bg-${rIdx}-${cIdx}`}
+                                type="button"
+                                onClick={() => handleCellClick(cIdx, rIdx)}
+                                className={`w-full h-full bg-slate-50 hover:bg-emerald-100 active:bg-emerald-200 cursor-pointer border-0 p-0 ${
+                                  cIdx % 5 === 0 && cIdx > 0 ? 'border-l-2 border-slate-400' : ''
+                                }`}
+                              />
+                            ))
+                          ))}
+                        </div>
+
+                        {/* channels */}
+                        {channelCells.map(cell => (
+                          <div
+                            key={`ch-${cell.x}-${cell.y}`}
+                            onClick={(e) => { e.stopPropagation(); handleCellClick(cell.x, cell.y); }}
+                            className="absolute z-10 cursor-pointer"
+                            style={{
+                              left: `${(cell.x / COLS) * 100}%`,
+                              top: `${(cell.y / ROWS) * 100}%`,
+                              width: `${(1 / COLS) * 100}%`,
+                              height: `${(1 / ROWS) * 100}%`,
+                              padding: '1.5px',
+                            }}
+                          >
+                            <div className="w-full h-full rounded-sm bg-amber-400 border border-amber-600" title="維修通道" />
+                          </div>
+                        ))}
+
+                        {/* panels */}
+                        {placedTiles.map(tile => (
+                          <div
+                            key={tile.id}
+                            onClick={(e) => { e.stopPropagation(); handleCellClick(tile.x, tile.y); }}
+                            className="absolute p-[1.5px] cursor-pointer z-20"
+                            style={{
+                              left: `${(tile.x / COLS) * 100}%`,
+                              top: `${(tile.y / ROWS) * 100}%`,
+                              width: `${(tile.w / COLS) * 100}%`,
+                              height: `${(tile.h / ROWS) * 100}%`,
+                            }}
+                          >
+                               <SolarPanelFace orientation={tile.orientation} />
+                          </div>
+                        ))}
+
+                        {/* 去水口標記 */}
+                        {stage === 'model' && selectedCard === 2 && DRAINS.map((d, i) => (
+                          <div
+                            key={`drain-${i}`}
+                            data-testid={`drain-${i + 1}`}
+                            className="absolute z-30 pointer-events-none flex items-center justify-center"
+                            style={{
+                              left: `${(d.x / COLS) * 100}%`,
+                              top: `${(d.y / ROWS) * 100}%`,
+                              width: `${(1 / COLS) * 100}%`,
+                              height: `${(1 / ROWS) * 100}%`,
+                            }}
+                          >
+                            <div className="w-[86%] h-[86%] rounded-md bg-blue-200/90 border-2 border-blue-700 text-[8px] font-black text-blue-900 flex items-center justify-center shadow">
+                              去水
+                            </div>
+                          </div>
+                        ))}
+
+                      </div>
+                    </div>
+                  </div>
+                </div>
+              </div>
+
+              <div className="mt-3 flex flex-wrap gap-3 text-[11px] font-bold text-slate-600">
+                <span className="flex items-center gap-1.5"><span className="pv-legend pv-legend-h" aria-hidden="true" />橫向</span>
+                <span className="flex items-center gap-1.5"><span className="pv-legend pv-legend-v" aria-hidden="true" />直向</span>
+                <span className="flex items-center gap-1.5"><span className="w-3 h-3 rounded bg-amber-400 border border-amber-600 inline-block" />維修通道</span>
+                <span className="flex items-center gap-1.5"><span className="w-3 h-3 rounded bg-blue-200 border-2 border-blue-700 inline-block" />去水口</span>
+                <span className="flex items-center gap-1.5"><span className="w-3 h-3 rounded bg-rose-200 border-2 border-rose-700 inline-block" />冷氣機</span>
+              </div>
+            </div>
+
+            {diagnosticMsg.text && (
+              <div className={`p-4 rounded-2xl border-2 flex items-center gap-2.5 text-xs font-bold ${
+                diagnosticMsg.type === 'success' ? 'bg-emerald-50 border-emerald-300 text-emerald-800'
+                  : diagnosticMsg.type === 'error' ? 'bg-rose-50 border-rose-300 text-rose-800'
+                  : 'bg-white border-slate-200 text-slate-600'
+              }`}>
+                <span>📢</span>
+                <p data-testid="diagnostic">{diagnosticMsg.text}</p>
+              </div>
+            )}
+
+            </>)}
+
+            {/* 上傳狀態橫幅 */}
+            {!isVisitor && !UPLOAD_ENDPOINT && (
+              <div className="p-4 rounded-2xl border-2 border-amber-400 bg-amber-50 text-amber-950 text-xs font-bold flex gap-2 items-start" data-testid="upload-not-connected">
+                <AlertTriangle className="w-5 h-5 shrink-0 text-amber-600" />
+                <div>
+                  <div>上傳尚未接通</div>
+                  <p className="font-medium mt-1 text-amber-900/90">
+                    現在未能上傳作品。可按「產生設計圖卡片」儲存作品，並等候老師指示如何繳交。
+                  </p>
+                </div>
+              </div>
+            )}
+            {!isVisitor && uploadState.message && (
+              <div className={`p-3 rounded-xl text-xs font-bold border ${
+                uploadState.status === 'success' ? 'bg-emerald-50 border-emerald-300 text-emerald-800'
+                  : uploadState.status === 'uploading' ? 'bg-sky-50 border-sky-300 text-sky-800'
+                  : 'bg-rose-50 border-rose-300 text-rose-800'
+              }`} data-testid="upload-status">{uploadState.message}</div>
+            )}
+
+            {!isVisitor && (
+            <div className="bg-white rounded-2xl border border-slate-200 p-4 shadow-sm flex flex-col sm:flex-row gap-3">
+              <button
+                data-testid="btn-upload-drive"
+                onClick={handleUploadToDrive}
+                className="flex-1 bg-blue-600 hover:bg-blue-700 text-white font-black py-3 px-4 rounded-xl text-sm flex items-center justify-center gap-2 shadow"
+              >
+                <Upload className="w-5 h-5" />
+                上傳到 Google Drive（主要繳交）
+              </button>
+              <button
+                data-testid="btn-generate-card"
+                onClick={handleGenerateCard}
+                disabled={isGeneratingImg}
+                className="flex-1 bg-emerald-600 hover:bg-emerald-700 disabled:opacity-60 text-white font-black py-3 px-4 rounded-xl text-sm shadow"
+              >
+                {isGeneratingImg ? '正在產生……' : '產生設計圖卡片（後備）'}
+              </button>
+              <a
+                href={DRIVE_FOLDER_URL}
+                target="_blank"
+                rel="noreferrer"
+                className="sm:w-auto text-center bg-slate-100 hover:bg-slate-200 text-slate-700 font-bold py-3 px-4 rounded-xl text-xs flex items-center justify-center"
+              >
+                開啟 Drive 資料夾
+              </a>
+            </div>
+            )}
+            {isVisitor && (
+              <p className="text-center text-xs font-bold text-slate-500" data-testid="visitor-no-upload">訪客模式只供查看及試玩，不用上傳作品。</p>
+            )}
+          </main>
+
+          {previewImgUrl && (
+            <div className="fixed inset-0 bg-black/60 z-50 flex items-center justify-center p-4" onClick={() => setPreviewImgUrl(null)}>
+              <div className="bg-white rounded-3xl max-w-3xl w-full p-4 shadow-2xl" onClick={e => e.stopPropagation()} data-testid="preview-modal">
+                <h3 className="font-black text-sm mb-2">設計圖預覽</h3>
+                <img src={previewImgUrl} alt="設計圖卡片" className="w-full rounded-xl border" />
+                <p className="text-[11px] text-slate-500 mt-2">iPad 可長按圖片儲存；電腦可右鍵另存。</p>
+                <button onClick={() => setPreviewImgUrl(null)} className="mt-3 w-full bg-slate-800 text-white rounded-xl py-2.5 text-sm font-bold">關閉</button>
+              </div>
+            </div>
+          )}
+
+          <footer className="text-center text-[10px] text-slate-400 mt-8 px-4">
+            真鐸學校數學建模
+          </footer>
+        </div>
+      );
+    }
+
+    if (PREVIEW_MODE) document.title = '太陽能板密鋪建模 · 預習任務一';
+    ReactDOM.createRoot(document.getElementById('root')).render(PREVIEW_MODE ? <PreviewActivity /> : <App />);
+  </script>
+</body>
+</html>
